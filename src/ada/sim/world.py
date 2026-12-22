@@ -13,14 +13,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-from typing import Sequence
+from typing import Any, Sequence
 
-import mujoco
-import numpy as np
+try:
+    import mujoco
+    import numpy as np
+    SCAN_OFFSETS: Any = np.array([-0.24, -0.10, 0.0, 0.15, 0.34], dtype=np.float32)
+except ImportError:  # Pure-stdlib runtime (catalog engine inside standalone Ada.app)
+    mujoco = None  # type: ignore[assignment]
+    np = None      # type: ignore[assignment]
+    SCAN_OFFSETS = (-0.24, -0.10, 0.0, 0.15, 0.34)
 
 MAX_LEDGES = 20
 LEDGE_HALF_H = 0.012  # 2.4 cm slab thickness
-SCAN_OFFSETS = np.array([-0.24, -0.10, 0.0, 0.15, 0.34], dtype=np.float32)
 
 
 @dataclass

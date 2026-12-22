@@ -11,8 +11,10 @@ let package = Package(
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("ApplicationServices"),
+                .linkedFramework("AVFoundation"),
                 .linkedFramework("CoreGraphics"),
                 .linkedFramework("Network"),
+                .linkedFramework("SceneKit"),
                 .linkedFramework("ScreenCaptureKit"),
             ]
         )

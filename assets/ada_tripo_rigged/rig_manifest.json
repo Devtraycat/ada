@@ -1,0 +1,725 @@
+{
+  "version": "v0.7.0-seamless-43bone",
+  "height_m": 0.365,
+  "bones": [
+    {
+      "index": 0,
+      "name": "pelvis",
+      "rest_pos": [
+        -0.06657,
+        0.10955,
+        0.0
+      ]
+    },
+    {
+      "index": 1,
+      "name": "spine_1",
+      "rest_pos": [
+        -0.04157,
+        0.1186,
+        0.0
+      ]
+    },
+    {
+      "index": 2,
+      "name": "spine_2",
+      "rest_pos": [
+        -0.01658,
+        0.12765,
+        0.0
+      ]
+    },
+    {
+      "index": 3,
+      "name": "spine_3",
+      "rest_pos": [
+        0.00841,
+        0.1367,
+        0.0
+      ]
+    },
+    {
+      "index": 4,
+      "name": "spine_4",
+      "rest_pos": [
+        0.03341,
+        0.14575,
+        0.0
+      ]
+    },
+    {
+      "index": 5,
+      "name": "chest",
+      "rest_pos": [
+        0.0584,
+        0.1548,
+        0.0
+      ]
+    },
+    {
+      "index": 6,
+      "name": "neck_1",
+      "rest_pos": [
+        0.07019,
+        0.1724,
+        0.0
+      ]
+    },
+    {
+      "index": 7,
+      "name": "neck_2",
+      "rest_pos": [
+        0.07047,
+        0.18314,
+        0.0
+      ]
+    },
+    {
+      "index": 8,
+      "name": "head",
+      "rest_pos": [
+        0.10897,
+        0.21524,
+        0.0
+      ]
+    },
+    {
+      "index": 9,
+      "name": "eye_l",
+      "rest_pos": [
+        0.13486,
+        0.23251,
+        -0.03251
+      ]
+    },
+    {
+      "index": 10,
+      "name": "eye_r",
+      "rest_pos": [
+        0.13658,
+        0.23773,
+        0.03245
+      ]
+    },
+    {
+      "index": 11,
+      "name": "ear_l",
+      "rest_pos": [
+        0.08508,
+        0.25049,
+        -0.06179
+      ]
+    },
+    {
+      "index": 12,
+      "name": "ear_r",
+      "rest_pos": [
+        0.07864,
+        0.2573,
+        0.06613
+      ]
+    },
+    {
+      "index": 13,
+      "name": "whisker_l",
+      "rest_pos": [
+        0.14808,
+        0.20024,
+        -0.03246
+      ]
+    },
+    {
+      "index": 14,
+      "name": "whisker_r",
+      "rest_pos": [
+        0.14976,
+        0.20559,
+        0.02903
+      ]
+    },
+    {
+      "index": 15,
+      "name": "fl_upper",
+      "rest_pos": [
+        0.07009,
+        0.10217,
+        -0.04325
+      ]
+    },
+    {
+      "index": 16,
+      "name": "fl_knee",
+      "rest_pos": [
+        0.05819,
+        0.06387,
+        -0.02732
+      ]
+    },
+    {
+      "index": 17,
+      "name": "fl_hock",
+      "rest_pos": [
+        0.07713,
+        0.02759,
+        -0.02811
+      ]
+    },
+    {
+      "index": 18,
+      "name": "fl_paw",
+      "rest_pos": [
+        0.08696,
+        0.00139,
+        -0.03005
+      ]
+    },
+    {
+      "index": 19,
+      "name": "fr_upper",
+      "rest_pos": [
+        0.07071,
+        0.09162,
+        0.04524
+      ]
+    },
+    {
+      "index": 20,
+      "name": "fr_knee",
+      "rest_pos": [
+        0.06353,
+        0.05789,
+        0.02551
+      ]
+    },
+    {
+      "index": 21,
+      "name": "fr_hock",
+      "rest_pos": [
+        0.08157,
+        0.02593,
+        0.02402
+      ]
+    },
+    {
+      "index": 22,
+      "name": "fr_paw",
+      "rest_pos": [
+        0.08725,
+        0.00285,
+        0.02371
+      ]
+    },
+    {
+      "index": 23,
+      "name": "bl_upper",
+      "rest_pos": [
+        -0.05861,
+        0.10381,
+        -0.04715
+      ]
+    },
+    {
+      "index": 24,
+      "name": "bl_knee",
+      "rest_pos": [
+        -0.05125,
+        0.0645,
+        -0.03971
+      ]
+    },
+    {
+      "index": 25,
+      "name": "bl_hock",
+      "rest_pos": [
+        -0.05937,
+        0.02726,
+        -0.04074
+      ]
+    },
+    {
+      "index": 26,
+      "name": "bl_paw",
+      "rest_pos": [
+        -0.05206,
+        0.00036,
+        -0.04137
+      ]
+    },
+    {
+      "index": 27,
+      "name": "br_upper",
+      "rest_pos": [
+        -0.0567,
+        0.10393,
+        0.03708
+      ]
+    },
+    {
+      "index": 28,
+      "name": "br_knee",
+      "rest_pos": [
+        -0.05557,
+        0.06552,
+        0.03262
+      ]
+    },
+    {
+      "index": 29,
+      "name": "br_hock",
+      "rest_pos": [
+        -0.05505,
+        0.02913,
+        0.04055
+      ]
+    },
+    {
+      "index": 30,
+      "name": "br_paw",
+      "rest_pos": [
+        -0.04751,
+        0.00285,
+        0.04336
+      ]
+    },
+    {
+      "index": 31,
+      "name": "tail_01",
+      "rest_pos": [
+        -0.08042,
+        0.13868,
+        -0.01299
+      ]
+    },
+    {
+      "index": 32,
+      "name": "tail_02",
+      "rest_pos": [
+        -0.09618,
+        0.13796,
+        -0.01389
+      ]
+    },
+    {
+      "index": 33,
+      "name": "tail_03",
+      "rest_pos": [
+        -0.11313,
+        0.1335,
+        -0.0171
+      ]
+    },
+    {
+      "index": 34,
+      "name": "tail_04",
+      "rest_pos": [
+        -0.11965,
+        0.14616,
+        -0.01508
+      ]
+    },
+    {
+      "index": 35,
+      "name": "tail_05",
+      "rest_pos": [
+        -0.12225,
+        0.16211,
+        -0.00944
+      ]
+    },
+    {
+      "index": 36,
+      "name": "tail_06",
+      "rest_pos": [
+        -0.12587,
+        0.17518,
+        -0.0096
+      ]
+    },
+    {
+      "index": 37,
+      "name": "tail_07",
+      "rest_pos": [
+        -0.13026,
+        0.1855,
+        -0.01429
+      ]
+    },
+    {
+      "index": 38,
+      "name": "tail_08",
+      "rest_pos": [
+        -0.13461,
+        0.21036,
+        -0.02107
+      ]
+    },
+    {
+      "index": 39,
+      "name": "tail_09",
+      "rest_pos": [
+        -0.1241,
+        0.23591,
+        -0.01099
+      ]
+    },
+    {
+      "index": 40,
+      "name": "tail_10",
+      "rest_pos": [
+        -0.12123,
+        0.25038,
+        -0.0127
+      ]
+    },
+    {
+      "index": 41,
+      "name": "tail_11",
+      "rest_pos": [
+        -0.11385,
+        0.2715,
+        -0.01665
+      ]
+    },
+    {
+      "index": 42,
+      "name": "tail_12",
+      "rest_pos": [
+        -0.11823,
+        0.28647,
+        -0.0344
+      ]
+    },
+    {
+      "index": 43,
+      "name": "tail_13",
+      "rest_pos": [
+        -0.1301,
+        0.29353,
+        -0.04786
+      ]
+    },
+    {
+      "index": 44,
+      "name": "tail_14",
+      "rest_pos": [
+        -0.13646,
+        0.29535,
+        -0.05395
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": 0,
+      "role": "chest_ruff",
+      "vertex_count": 1383,
+      "index_count": 6204,
+      "tex": "textures/part_00.jpg",
+      "stem": "part_00",
+      "center": [
+        0.0865,
+        0.1428,
+        0.0028
+      ]
+    },
+    {
+      "id": 1,
+      "role": "head",
+      "vertex_count": 1032,
+      "index_count": 4764,
+      "tex": "textures/part_01.jpg",
+      "stem": "part_01",
+      "center": [
+        0.109,
+        0.2232,
+        0.0017
+      ]
+    },
+    {
+      "id": 2,
+      "role": "ear_l",
+      "vertex_count": 302,
+      "index_count": 1359,
+      "tex": "textures/part_02.jpg",
+      "stem": "part_02",
+      "center": [
+        0.0773,
+        0.2958,
+        -0.0691
+      ]
+    },
+    {
+      "id": 3,
+      "role": "tail",
+      "vertex_count": 749,
+      "index_count": 3462,
+      "tex": "textures/part_03.jpg",
+      "stem": "part_03",
+      "center": [
+        -0.1228,
+        0.22,
+        -0.0236
+      ]
+    },
+    {
+      "id": 4,
+      "role": "leg_fl",
+      "vertex_count": 480,
+      "index_count": 2208,
+      "tex": "textures/part_04.jpg",
+      "stem": "part_04",
+      "center": [
+        0.0727,
+        0.0401,
+        -0.0311
+      ]
+    },
+    {
+      "id": 5,
+      "role": "leg_fr",
+      "vertex_count": 459,
+      "index_count": 2187,
+      "tex": "textures/part_05.jpg",
+      "stem": "part_05",
+      "center": [
+        0.0765,
+        0.0388,
+        0.0283
+      ]
+    },
+    {
+      "id": 6,
+      "role": "leg_br",
+      "vertex_count": 454,
+      "index_count": 2235,
+      "tex": "textures/part_06.jpg",
+      "stem": "part_06",
+      "center": [
+        -0.0539,
+        0.0405,
+        0.0387
+      ]
+    },
+    {
+      "id": 7,
+      "role": "leg_bl",
+      "vertex_count": 443,
+      "index_count": 2223,
+      "tex": "textures/part_07.jpg",
+      "stem": "part_07",
+      "center": [
+        -0.0553,
+        0.0426,
+        -0.0415
+      ]
+    },
+    {
+      "id": 8,
+      "role": "torso",
+      "vertex_count": 469,
+      "index_count": 1845,
+      "tex": "textures/part_08.jpg",
+      "stem": "part_08",
+      "center": [
+        -0.0,
+        0.1096,
+        -0.0
+      ]
+    },
+    {
+      "id": 9,
+      "role": "ear_r",
+      "vertex_count": 278,
+      "index_count": 1347,
+      "tex": "textures/part_09.jpg",
+      "stem": "part_09",
+      "center": [
+        0.0691,
+        0.3051,
+        0.0741
+      ]
+    },
+    {
+      "id": 10,
+      "role": "ear_l",
+      "vertex_count": 253,
+      "index_count": 1068,
+      "tex": "textures/part_10.jpg",
+      "stem": "part_10",
+      "center": [
+        0.0944,
+        0.2834,
+        -0.053
+      ]
+    },
+    {
+      "id": 11,
+      "role": "ear_r",
+      "vertex_count": 250,
+      "index_count": 1068,
+      "tex": "textures/part_11.jpg",
+      "stem": "part_11",
+      "center": [
+        0.0893,
+        0.2909,
+        0.0573
+      ]
+    },
+    {
+      "id": 12,
+      "role": "eye_r",
+      "vertex_count": 49,
+      "index_count": 240,
+      "tex": "textures/part_12.jpg",
+      "stem": "part_12",
+      "center": [
+        0.1338,
+        0.227,
+        0.0284
+      ]
+    },
+    {
+      "id": 13,
+      "role": "eye_l",
+      "vertex_count": 56,
+      "index_count": 240,
+      "tex": "textures/part_13.jpg",
+      "stem": "part_13",
+      "center": [
+        0.1324,
+        0.2228,
+        -0.0284
+      ]
+    },
+    {
+      "id": 14,
+      "role": "eye_l",
+      "vertex_count": 42,
+      "index_count": 165,
+      "tex": "textures/part_14.jpg",
+      "stem": "part_14",
+      "center": [
+        0.1344,
+        0.2323,
+        -0.0415
+      ]
+    },
+    {
+      "id": 15,
+      "role": "eye_r",
+      "vertex_count": 50,
+      "index_count": 165,
+      "tex": "textures/part_15.jpg",
+      "stem": "part_15",
+      "center": [
+        0.1357,
+        0.2365,
+        0.0412
+      ]
+    },
+    {
+      "id": 16,
+      "role": "whisker_l",
+      "vertex_count": 52,
+      "index_count": 156,
+      "tex": "textures/part_16.jpg",
+      "stem": "part_16",
+      "center": [
+        0.1441,
+        0.197,
+        -0.0635
+      ]
+    },
+    {
+      "id": 17,
+      "role": "whisker_l",
+      "vertex_count": 44,
+      "index_count": 156,
+      "tex": "textures/part_17.jpg",
+      "stem": "part_17",
+      "center": [
+        0.1465,
+        0.2064,
+        -0.0653
+      ]
+    },
+    {
+      "id": 18,
+      "role": "whisker_r",
+      "vertex_count": 52,
+      "index_count": 156,
+      "tex": "textures/part_18.jpg",
+      "stem": "part_18",
+      "center": [
+        0.1486,
+        0.2114,
+        0.0612
+      ]
+    },
+    {
+      "id": 19,
+      "role": "whisker_l",
+      "vertex_count": 42,
+      "index_count": 156,
+      "tex": "textures/part_19.jpg",
+      "stem": "part_19",
+      "center": [
+        0.1455,
+        0.1882,
+        -0.0572
+      ]
+    },
+    {
+      "id": 20,
+      "role": "whisker_r",
+      "vertex_count": 43,
+      "index_count": 156,
+      "tex": "textures/part_20.jpg",
+      "stem": "part_20",
+      "center": [
+        0.1447,
+        0.201,
+        0.0607
+      ]
+    },
+    {
+      "id": 21,
+      "role": "whisker_r",
+      "vertex_count": 49,
+      "index_count": 156,
+      "tex": "textures/part_21.jpg",
+      "stem": "part_21",
+      "center": [
+        0.1473,
+        0.1926,
+        0.0557
+      ]
+    },
+    {
+      "id": 22,
+      "role": "eye_r",
+      "vertex_count": 29,
+      "index_count": 99,
+      "tex": "textures/part_22.jpg",
+      "stem": "part_22",
+      "center": [
+        0.1428,
+        0.258,
+        0.0243
+      ]
+    },
+    {
+      "id": 23,
+      "role": "eye_l",
+      "vertex_count": 24,
+      "index_count": 99,
+      "tex": "textures/part_23.jpg",
+      "stem": "part_23",
+      "center": [
+        0.1415,
+        0.2555,
+        -0.0266
+      ]
+    }
+  ]
+}
