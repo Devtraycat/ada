@@ -182,11 +182,17 @@ final class WindowTracker {
         }
         prevByWinID = prevByWinID.filter { seenWinIDs.contains($0.key) }
 
-        // Trigger async AX scan (~4 Hz) for Dock pill + semantic input fields
+        // Trigger async AX scan (~4 Hz) for Dock pill + semantic input fields (lock-safe!)
         let frontWin = appWindows.first
+        var startAX = false
+        lock.lock()
         if now - lastAXScanTime >= 0.25, !axScanInFlight {
             lastAXScanTime = now
             axScanInFlight = true
+            startAX = true
+        }
+        lock.unlock()
+        if startAX {
             let fwPID = frontWin?.pid
             let fwID = frontWin?.id ?? -1
             let fwRect = frontWin?.rect ?? .zero
@@ -202,10 +208,16 @@ final class WindowTracker {
             }
         }
 
-        // Trigger async ScreenCaptureKit visual levelizer (~2.5 Hz)
+        // Trigger async ScreenCaptureKit visual levelizer (~2.5 Hz, lock-safe!)
+        var startVisual = false
+        lock.lock()
         if now >= visualBackoffUntil, now - lastVisualScanTime >= 0.40, !visualScanInFlight {
             lastVisualScanTime = now
             visualScanInFlight = true
+            startVisual = true
+        }
+        lock.unlock()
+        if startVisual {
             let displayID = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? CGMainDisplayID()
             Task.detached(priority: .utility) { [weak self] in
                 await self?.runAsyncVisualScan(
@@ -393,7 +405,11 @@ final class WindowTracker {
         screenH: Double,
         maxTopY: Double
     ) async {
-        defer { visualScanInFlight = false }
+        defer {
+            lock.withLock {
+                visualScanInFlight = false
+            }
+        }
         do {
             let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
             guard let display = content.displays.first(where: { $0.displayID == displayID }) ?? content.displays.first else {
@@ -915,8 +931,23 @@ final class WindowTracker {
         frontWinID: Int,
         frontWinRect: CGRect
     ) {
-        defer { axScanInFlight = false }
+        defer {
+            lock.lock()
+            axScanInFlight = false
+            lock.unlock()
+        }
         guard AXIsProcessTrusted() else { return }
+
+        func readAXPoint(_ ref: CFTypeRef?) -> CGPoint? {
+            guard let r = ref, CFGetTypeID(r) == AXValueGetTypeID() else { return nil }
+            var pt = CGPoint.zero
+            return AXValueGetValue(r as! AXValue, .cgPoint, &pt) ? pt : nil
+        }
+        func readAXSize(_ ref: CFTypeRef?) -> CGSize? {
+            guard let r = ref, CFGetTypeID(r) == AXValueGetTypeID() else { return nil }
+            var sz = CGSize.zero
+            return AXValueGetValue(r as! AXValue, .cgSize, &sz) ? sz : nil
+        }
 
         let screenH = Double(screenFrame.height)
         let screenW = Double(screenFrame.width)
@@ -933,10 +964,9 @@ final class WindowTracker {
                     if (roleRef as? String) == "AXList" {
                         var posRef: CFTypeRef?; var sizeRef: CFTypeRef?
                         if AXUIElementCopyAttributeValue(c, kAXPositionAttribute as CFString, &posRef) == .success,
-                           AXUIElementCopyAttributeValue(c, kAXSizeAttribute as CFString, &sizeRef) == .success {
-                            var p = CGPoint.zero; var s = CGSize.zero
-                            AXValueGetValue(posRef as! AXValue, .cgPoint, &p)
-                            AXValueGetValue(sizeRef as! AXValue, .cgSize, &s)
+                           AXUIElementCopyAttributeValue(c, kAXSizeAttribute as CFString, &sizeRef) == .success,
+                           let p = readAXPoint(posRef),
+                           let s = readAXSize(sizeRef) {
                             let dockAppX = max(4.0, Double(p.x - screenFrame.origin.x))
                             let dockTopY = screenH - Double(p.y)
                             if s.width > 180 && s.height > 24 && s.height < 160 && dockTopY > 18 && dockTopY < 180 {
@@ -963,7 +993,8 @@ final class WindowTracker {
             let axApp = AXUIElementCreateApplication(pid)
             var winRef: CFTypeRef?
             if AXUIElementCopyAttributeValue(axApp, kAXFocusedWindowAttribute as CFString, &winRef) == .success,
-               let winElem = winRef {
+               let winElem = winRef,
+               CFGetTypeID(winElem) == AXUIElementGetTypeID() {
                 var queue: [(AXUIElement, Int)] = [(winElem as! AXUIElement, 0)]
                 var rawSegs: [RawSegment] = []
                 var visited = 0
@@ -980,9 +1011,8 @@ final class WindowTracker {
                     AXUIElementCopyAttributeValue(el, kAXSizeAttribute as CFString, &sizeRef)
 
                     let role = (roleRef as? String) ?? ""
-                    var p = CGPoint.zero; var s = CGSize.zero
-                    if let posRef { AXValueGetValue(posRef as! AXValue, .cgPoint, &p) }
-                    if let sizeRef { AXValueGetValue(sizeRef as! AXValue, .cgSize, &s) }
+                    let p = readAXPoint(posRef) ?? .zero
+                    let s = readAXSize(sizeRef) ?? .zero
 
                     let ex1 = Double(p.x - screenFrame.origin.x)
                     let ex2 = ex1 + Double(s.width)

@@ -30,12 +30,16 @@ final class AdaRendererView: NSView {
         didSet { needsDisplay = true }
     }
     var onGrabChanged: ((Bool) -> Void)?
+    var onTapAda: (() -> Void)?
 
     private var prevPose: AdaPose?
     private var currPose: AdaPose?
     private var lastPacketTime: CFTimeInterval = CACurrentMediaTime()
     private var renderTimer: Timer?
     private var isDraggingAda = false
+    private var mouseDownOnAda = false
+    private var mouseDownPoint: CGPoint = .zero
+    private var grabHoldTimer: Timer?
 
     // Smooth 60 FPS spring & visual interpolation state
     private var visualYaw: CGFloat = 1.0
@@ -80,6 +84,7 @@ final class AdaRendererView: NSView {
 
     deinit {
         renderTimer?.invalidate()
+        grabHoldTimer?.invalidate()
     }
 
     func pushPose(_ pose: AdaPose) {
@@ -184,18 +189,54 @@ final class AdaRendererView: NSView {
         return CGRect(x: lastHitCenter.x - r, y: lastHitCenter.y - r, width: r * 2, height: r * 2)
     }
 
+    func cancelInteractionIfNeeded() {
+        grabHoldTimer?.invalidate()
+        grabHoldTimer = nil
+        mouseDownOnAda = false
+        if isDraggingAda {
+            isDraggingAda = false
+            onGrabChanged?(false)
+        }
+    }
+
     override func mouseDown(with event: NSEvent) {
         let loc = convert(event.locationInWindow, from: nil)
         if adaHitRect().contains(loc) {
+            mouseDownOnAda = true
+            mouseDownPoint = loc
+            isDraggingAda = false
+            grabHoldTimer?.invalidate()
+            // Hold >= 220ms or drag >= 8pt -> scruff pickup; quick tap -> affectionate boop!
+            grabHoldTimer = Timer.scheduledTimer(withTimeInterval: 0.22, repeats: false) { [weak self] _ in
+                guard let self, self.mouseDownOnAda, !self.isDraggingAda else { return }
+                self.isDraggingAda = true
+                self.onGrabChanged?(true)
+            }
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard mouseDownOnAda, !isDraggingAda else { return }
+        let loc = convert(event.locationInWindow, from: nil)
+        if hypot(loc.x - mouseDownPoint.x, loc.y - mouseDownPoint.y) >= 8.0 {
+            grabHoldTimer?.invalidate()
+            grabHoldTimer = nil
             isDraggingAda = true
             onGrabChanged?(true)
         }
     }
 
     override func mouseUp(with event: NSEvent) {
+        grabHoldTimer?.invalidate()
+        grabHoldTimer = nil
         if isDraggingAda {
             isDraggingAda = false
+            mouseDownOnAda = false
             onGrabChanged?(false)
+        } else if mouseDownOnAda {
+            mouseDownOnAda = false
+            spawnSparkles(at: CGPoint(x: lastHitCenter.x, y: lastHitCenter.y + 16), count: 4, warm: true)
+            onTapAda?()
         }
     }
 

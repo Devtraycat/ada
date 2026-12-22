@@ -14,3 +14,7 @@ macos/AdaOverlay/.build/
 .swiftpm/
 .DS_Store
 *.log
+
+# Rust / Windows build artifacts
+windows/AdaOverlay/target/
+.cache/
