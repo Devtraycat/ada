@@ -46,10 +46,11 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
         container.wantsLayer = true
         container.layer?.backgroundColor = NSColor.clear.cgColor
 
-        // Resolve optional commissioned custom USDZ (`assets/ada_fox_kitten.usdz`)
+        // Resolve auto-rigged 39-bone Tripo3D bundle (`assets/ada_tripo_rigged`) or custom USDZ
         let cwdURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let tripoURL = cwdURL.appendingPathComponent("assets/ada_tripo_rigged")
         let defaultModelURL = cwdURL.appendingPathComponent("assets/ada_fox_kitten.usdz")
-        scene3DView = AdaScene3DView(frame: container.bounds, modelURL: defaultModelURL)
+        scene3DView = AdaScene3DView(frame: container.bounds, tripoBundleURL: tripoURL, usdzURL: defaultModelURL)
         scene3DView.autoresizingMask = [.width, .height]
         scene3DView.isHidden = !use3DRenderer
         container.addSubview(scene3DView)
@@ -79,10 +80,10 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
         }
         bridge.onConnectionState = { [weak self] connected in
             guard let self else { return }
-            let mode = self.use3DRenderer ? (self.scene3DView.isUsingExternalUSDZ ? "3D USDZ" : "3D Cel") : "2D Vector"
+            let mode = self.use3DRenderer ? self.scene3DView.activeModelLabel : "2D Vector"
             self.statusMenuItem.title = connected
-                ? "Ada v0.6.0-3d-catalog-rig | \(mode) (60 Hz)"
-                : "Ada v0.6.0-3d-catalog-rig | Waiting for server..."
+                ? "Ada v0.6.1-tripo-rigged | \(mode) (60 Hz)"
+                : "Ada v0.6.1-tripo-rigged | Waiting for server..."
         }
         bridge.start()
 
@@ -96,7 +97,7 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.title = "Ada"
 
         let menu = NSMenu()
-        statusMenuItem = NSMenuItem(title: "Ada v0.6.0-3d-catalog-rig | Connecting...", action: nil, keyEquivalent: "")
+        statusMenuItem = NSMenuItem(title: "Ada v0.6.1-tripo-rigged | Connecting...", action: nil, keyEquivalent: "")
         menu.addItem(statusMenuItem)
         menu.addItem(NSMenuItem.separator())
 

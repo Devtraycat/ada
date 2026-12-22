@@ -1,5 +1,14 @@
 # Changelog — Ada
 
+## v0.6.1-tripo-rigged (2026-12-22) — 39-Bone Auto-Rigged Tripo3D Spirit Fox-Kitten (Metal SCNSkinner)
+Integrated the user's 24-part segmented Tripo3D Spirit Fox-Kitten GLB with zero manual Blender work!
+
+### What's New
+- **Automatic Part-Aware 39-Bone Quadruped Rigger (`scripts/rig_tripo_model.py`):**
+  - Aligns the 24-part Tripo3D GLB cleanly to canonical space (`+X` forward, `+Y` up, grounded at `Y=0`), classifies every anatomical part (`head`, `ear_l/r` + inner ears, `eye_l/r` + lashes + brows, 6 individual whiskers, `chest_ruff`, `torso`, 4 separate legs, and lush `tail`), and computes smooth zero-bleed 4-bone skin weights across **39 bones** (`pelvis`, `spine_1..4`, `chest`, `head`, `ear_l/r`, 4×4 digitigrade leg joints, and `tail_01..14`).
+- **Native Metal Hardware `SCNSkinner` + 2D Cel Shader (`AdaScene3DView.swift`):**
+  - Loads all 24 hand-painted Tripo3D textures + 39 live `SCNNode` bones directly onto the Metal GPU at 60 FPS, driven by the full `D01–F17` Catalog Engine with charming 3/4 front-view framing so both anime eyes and the lush 14-bone fox tail shine together!
+
 ## v0.6.0-3d-catalog-rig (2026-12-22) — Full Cat×Fox Catalog (D01–F17) + SceneKit 3D-to-2D Cel Renderer
 Major milestone on dedicated branch `v0.6.0-3d-catalog-rig` (leaving `v0.4.0-rl` and `v0.5.0-procedural-fox` cleanly archived).
 
