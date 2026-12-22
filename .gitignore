@@ -1,0 +1,16 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv/
+
+# Swift / macOS build & OS artifacts
+macos/AdaOverlay/.build/
+.swiftpm/
+.DS_Store
+*.log

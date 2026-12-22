@@ -1,0 +1,21 @@
+[project]
+name = "ada"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.12"
+dependencies = [
+    "imageio>=2.39.0",
+    "imageio-ffmpeg>=0.8.2",
+    "mujoco>=4.2.0",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "pyyaml>=6.0.5",
+    "torch>=2.16.0",
+]
+
+[project.scripts]
+ada = "ada:main"
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"

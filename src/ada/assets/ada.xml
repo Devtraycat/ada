@@ -1,0 +1,219 @@
+<mujoco model="ada_chibi_spirit_fox">
+  <!--
+    Ada v2: Calibrated Chibi Spirit Fox-Kitten (quadruped, low-CoM, compact cute proportions).
+    Coordinate system:
+      +X: right, +Z: up, +Y: into screen.
+      root_yaw = 0 -> facing right (+X), root_yaw = pi -> facing left (-X).
+      Standing neutral pelvis height: qpos[root_z] = 0.146m (all 4 paws touch z = 0.0m).
+      Wheelbase = 0.138m vs pelvis height 0.146m -> super stable low-CoM chibi stance!
+    Collision bitmasks (remember MuJoCo uses OR: (ct1 & ca2) || (ct2 & ca1)):
+      Creature collision geoms: contype=1, conaffinity=2
+      Active solid ledges:      contype=2, conaffinity=1
+      Pass-through ledges:      contype=0, conaffinity=0
+      Visual-only (ears, tail): contype=0, conaffinity=0
+  -->
+  <compiler angle="degree" coordinate="local" inertiafromgeom="true"/>
+
+  <option timestep="0.0041666667" gravity="0 0 -9.81" iterations="35" solver="Newton" tolerance="1e-6">
+    <flag warmstart="enable"/>
+  </option>
+
+  <default>
+    <joint damping="0.26" armature="0.010" limited="true"/>
+    <geom friction="1.05 0.005 0.0001" solref="0.012 1.0" solimp="0.9 0.95 0.001" margin="0.001"/>
+    <default class="fur_body">
+      <geom contype="1" conaffinity="2" density="560" rgba="0.96 0.99 1.0 1"/>
+    </default>
+    <default class="paw">
+      <geom contype="1" conaffinity="2" density="520" friction="1.25 0.005 0.0001"
+            solref="0.015 1.0" solimp="0.88 0.95 0.001" rgba="0.78 0.93 0.99 1"/>
+    </default>
+    <default class="fluff_visual">
+      <geom contype="0" conaffinity="0" density="70" rgba="0.90 0.97 1.0 1"/>
+    </default>
+    <default class="ledge_geom">
+      <geom contype="2" conaffinity="1" friction="1.15 0.005 0.0001"
+            solref="0.01 1.0" solimp="0.92 0.97 0.001"/>
+    </default>
+    <default class="ledge_slide">
+      <joint type="slide" limited="false" damping="0" armature="0.0"/>
+    </default>
+  </default>
+
+  <visual>
+    <global offwidth="1280" offheight="720"/>
+    <headlight diffuse="0.78 0.80 0.85" ambient="0.42 0.44 0.48" specular="0.18 0.18 0.22"/>
+    <rgba haze="0.14 0.17 0.22 1"/>
+  </visual>
+
+  <asset>
+    <texture name="grid_tex" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.18 0.21 0.26" rgb2="0.21 0.24 0.30"/>
+    <material name="floor_mat" texture="grid_tex" texrepeat="24 4" reflectance="0.05"/>
+    <material name="ledge_mat" rgba="0.30 0.62 0.82 0.90" specular="0.12" shininess="0.2"/>
+  </asset>
+
+  <worldbody>
+    <light name="top_light" pos="0 -3 4" dir="0 0.5 -1" directional="true"/>
+    <camera name="side_cam" pos="0 -2.1 0.45" xyaxes="1 0 0 0 0 1" fovy="40"/>
+
+    <!-- Desktop bottom floor (z = 0 top surface) -->
+    <geom name="floor" class="ledge_geom" type="box" pos="0 0 -0.08" size="25.0 0.5 0.08" material="floor_mat"/>
+
+    <!-- 20 thin ONE-WAY desktop ledges (Dock, window tops, toolbars, bottom rims, AX panels) -->
+    <body name="ledge_0" pos="0 0 -20" gravcomp="1"><joint name="ledge_0_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_0_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_0_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_1" pos="0 0 -20" gravcomp="1"><joint name="ledge_1_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_1_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_1_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_2" pos="0 0 -20" gravcomp="1"><joint name="ledge_2_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_2_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_2_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_3" pos="0 0 -20" gravcomp="1"><joint name="ledge_3_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_3_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_3_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_4" pos="0 0 -20" gravcomp="1"><joint name="ledge_4_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_4_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_4_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_5" pos="0 0 -20" gravcomp="1"><joint name="ledge_5_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_5_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_5_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_6" pos="0 0 -20" gravcomp="1"><joint name="ledge_6_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_6_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_6_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_7" pos="0 0 -20" gravcomp="1"><joint name="ledge_7_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_7_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_7_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_8" pos="0 0 -20" gravcomp="1"><joint name="ledge_8_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_8_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_8_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_9" pos="0 0 -20" gravcomp="1"><joint name="ledge_9_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_9_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_9_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_10" pos="0 0 -20" gravcomp="1"><joint name="ledge_10_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_10_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_10_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_11" pos="0 0 -20" gravcomp="1"><joint name="ledge_11_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_11_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_11_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_12" pos="0 0 -20" gravcomp="1"><joint name="ledge_12_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_12_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_12_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_13" pos="0 0 -20" gravcomp="1"><joint name="ledge_13_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_13_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_13_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_14" pos="0 0 -20" gravcomp="1"><joint name="ledge_14_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_14_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_14_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_15" pos="0 0 -20" gravcomp="1"><joint name="ledge_15_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_15_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_15_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_16" pos="0 0 -20" gravcomp="1"><joint name="ledge_16_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_16_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_16_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_17" pos="0 0 -20" gravcomp="1"><joint name="ledge_17_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_17_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_17_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_18" pos="0 0 -20" gravcomp="1"><joint name="ledge_18_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_18_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_18_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+    <body name="ledge_19" pos="0 0 -20" gravcomp="1"><joint name="ledge_19_x" class="ledge_slide" axis="1 0 0"/><joint name="ledge_19_z" class="ledge_slide" axis="0 0 1"/><geom name="ledge_19_geom" class="ledge_geom" type="box" size="0.5 0.25 0.012" mass="1000" material="ledge_mat"/></body>
+
+    <!-- Soft scruff-grab mocap anchor -->
+    <body name="mouse_anchor" mocap="true" pos="0 0 0.4">
+      <geom class="fluff_visual" type="sphere" size="0.01" rgba="0.4 0.9 1.0 0.0"/>
+    </body>
+
+    <!-- ==================== ADA CHIBI SPIRIT FOX-KITTEN ==================== -->
+    <body name="pelvis" pos="0 0 0">
+      <camera name="track_cam" mode="trackcom" pos="0 -1.55 0.22" xyaxes="1 0 0 0 0 1" fovy="40"/>
+      <joint name="root_x" type="slide" axis="1 0 0" limited="false" damping="0" armature="0"/>
+      <joint name="root_z" type="slide" axis="0 0 1" limited="false" damping="0" armature="0"/>
+      <joint name="root_yaw" type="hinge" axis="0 0 1" limited="false" damping="0" armature="0"/>
+      <joint name="root_pitch" type="hinge" axis="0 1 0" limited="false" damping="0.08" armature="0"/>
+
+      <!-- Compact plush rear torso -->
+      <geom name="pelvis_geom" class="fur_body" type="capsule" fromto="-0.068 0 0.004  0.012 0 0.004" size="0.048"/>
+      <site name="pelvis_site" pos="-0.028 0 0.004" size="0.01"/>
+
+      <!-- Front Chest / Shoulders (flexible cat-like spine) -->
+      <body name="chest" pos="0.012 0 0.004">
+        <joint name="spine" type="hinge" axis="0 1 0" range="-55 50" damping="0.34"/>
+        <geom name="chest_geom" class="fur_body" type="capsule" fromto="0.0 0 0.0  0.078 0 0.010" size="0.048"/>
+        <site name="chest_site" pos="0.045 0 0.008" size="0.012"/>
+
+        <!-- Oversized Adorable Chibi Fox-Kitten Head (lightweight so CoM stays centered!) -->
+        <body name="head" pos="0.084 0 0.052">
+          <joint name="neck" type="hinge" axis="0 1 0" range="-50 50" damping="0.22" stiffness="0.35"/>
+          <geom name="head_geom" class="fur_body" type="ellipsoid" pos="0.010 0 0.028" size="0.066 0.062 0.058" density="150"/>
+          <site name="head_site" pos="0.010 0 0.028" size="0.01"/>
+
+          <!-- Big Expressive Spring-Damped Fox Ears -->
+          <body name="ear_l" pos="-0.008 -0.038 0.072">
+            <joint name="ear_l_joint" type="hinge" axis="0 1 0" range="-55 55" stiffness="1.25" damping="0.065" armature="0.002"/>
+            <geom name="ear_l_geom" class="fluff_visual" type="capsule" fromto="0 0 0  -0.012 0 0.088" size="0.019" rgba="0.80 0.96 1.0 1"/>
+          </body>
+          <body name="ear_r" pos="-0.008 0.038 0.072">
+            <joint name="ear_r_joint" type="hinge" axis="0 1 0" range="-55 55" stiffness="1.25" damping="0.065" armature="0.002"/>
+            <geom name="ear_r_geom" class="fluff_visual" type="capsule" fromto="0 0 0  -0.012 0 0.088" size="0.019" rgba="0.80 0.96 1.0 1"/>
+          </body>
+        </body>
+
+        <!-- Front-Left Compact Chibi Leg (total drop = 0.128m) -->
+        <body name="fl_upper" pos="0.064 -0.032 -0.016">
+          <joint name="fl_hip" type="hinge" axis="0 1 0" range="-85 85" damping="0.24"/>
+          <geom name="fl_upper_geom" class="fur_body" type="capsule" fromto="0 0 0  0 0 -0.056" size="0.019"/>
+          <body name="fl_lower" pos="0 0 -0.056">
+            <joint name="fl_knee" type="hinge" axis="0 1 0" range="-95 85" damping="0.20"/>
+            <geom name="fl_lower_geom" class="fur_body" type="capsule" fromto="0 0 0  0 0 -0.054" size="0.016"/>
+            <geom name="fl_paw_geom" class="paw" type="capsule" fromto="-0.010 0 -0.056  0.016 0 -0.056" size="0.018"/>
+            <site name="paw_fl_site" pos="0.003 0 -0.060" size="0.032"/>
+          </body>
+        </body>
+
+        <!-- Front-Right Compact Chibi Leg -->
+        <body name="fr_upper" pos="0.064 0.032 -0.016">
+          <joint name="fr_hip" type="hinge" axis="0 1 0" range="-85 85" damping="0.24"/>
+          <geom name="fr_upper_geom" class="fur_body" type="capsule" fromto="0 0 0  0 0 -0.056" size="0.019"/>
+          <body name="fr_lower" pos="0 0 -0.056">
+            <joint name="fr_knee" type="hinge" axis="0 1 0" range="-95 85" damping="0.20"/>
+            <geom name="fr_lower_geom" class="fur_body" type="capsule" fromto="0 0 0  0 0 -0.054" size="0.016"/>
+            <geom name="fr_paw_geom" class="paw" type="capsule" fromto="-0.010 0 -0.056  0.016 0 -0.056" size="0.018"/>
+            <site name="paw_fr_site" pos="0.003 0 -0.060" size="0.032"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- Back-Left Compact Chibi Leg -->
+      <body name="bl_upper" pos="-0.062 -0.032 -0.014">
+        <joint name="bl_hip" type="hinge" axis="0 1 0" range="-85 85" damping="0.26"/>
+        <geom name="bl_upper_geom" class="fur_body" type="capsule" fromto="0 0 0  0 0 -0.056" size="0.021"/>
+        <body name="bl_lower" pos="0 0 -0.056">
+          <joint name="bl_knee" type="hinge" axis="0 1 0" range="-55 115" damping="0.22"/>
+          <geom name="bl_lower_geom" class="fur_body" type="capsule" fromto="0 0 0  0 0 -0.054" size="0.017"/>
+          <geom name="bl_paw_geom" class="paw" type="capsule" fromto="-0.012 0 -0.056  0.018 0 -0.056" size="0.018"/>
+          <site name="paw_bl_site" pos="0.003 0 -0.060" size="0.032"/>
+        </body>
+      </body>
+
+      <!-- Back-Right Compact Chibi Leg -->
+      <body name="br_upper" pos="-0.062 0.032 -0.014">
+        <joint name="br_hip" type="hinge" axis="0 1 0" range="-85 85" damping="0.26"/>
+        <geom name="br_upper_geom" class="fur_body" type="capsule" fromto="0 0 0  0 0 -0.056" size="0.021"/>
+        <body name="br_lower" pos="0 0 -0.056">
+          <joint name="br_knee" type="hinge" axis="0 1 0" range="-55 115" damping="0.22"/>
+          <geom name="br_lower_geom" class="fur_body" type="capsule" fromto="0 0 0  0 0 -0.054" size="0.017"/>
+          <geom name="br_paw_geom" class="paw" type="capsule" fromto="-0.012 0 -0.056  0.018 0 -0.056" size="0.018"/>
+          <site name="paw_br_site" pos="0.003 0 -0.060" size="0.032"/>
+        </body>
+      </body>
+
+      <!-- Lush Upturned Plumed Spirit-Fox Tail (visual-only -> bouncy & never snags!) -->
+      <body name="tail_1" pos="-0.072 0 0.018">
+        <joint name="tail_base" type="hinge" axis="0 1 0" range="-65 75" damping="0.16"/>
+        <geom name="tail_1_geom" class="fluff_visual" type="capsule" fromto="0 0 0  -0.068 0 0.038" size="0.028"/>
+        <body name="tail_2" pos="-0.068 0 0.038">
+          <joint name="tail_mid" type="hinge" axis="0 1 0" range="-65 65" stiffness="0.80" damping="0.065" armature="0.003"/>
+          <geom name="tail_2_geom" class="fluff_visual" type="capsule" fromto="0 0 0  -0.052 0 0.056" size="0.030"/>
+          <body name="tail_3" pos="-0.052 0 0.056">
+            <joint name="tail_tip" type="hinge" axis="0 1 0" range="-65 65" stiffness="0.48" damping="0.045" armature="0.002"/>
+            <geom name="tail_3_geom" class="fluff_visual" type="capsule" fromto="0 0 0  -0.020 0 0.058" size="0.018"/>
+            <site name="tail_tip_site" pos="-0.020 0 0.058" size="0.01"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- Scruff-grab spring-damper attached cleanly at neck/upper-chest scruff -->
+  <equality>
+    <connect name="mouse_grab_eq" body1="chest" body2="mouse_anchor" anchor="0.05 0 0.042"
+             active="false" solref="0.06 0.92" solimp="0.85 0.95 0.001"/>
+  </equality>
+
+  <!-- 10 RL-actuated joints + 1 procedural look-at neck = 11 torque motors -->
+  <actuator>
+    <motor name="act_spine"     joint="spine"     gear="1" ctrlrange="-24 24"/>
+    <motor name="act_fl_hip"    joint="fl_hip"    gear="1" ctrlrange="-24 24"/>
+    <motor name="act_fl_knee"   joint="fl_knee"   gear="1" ctrlrange="-20 20"/>
+    <motor name="act_fr_hip"    joint="fr_hip"    gear="1" ctrlrange="-24 24"/>
+    <motor name="act_fr_knee"   joint="fr_knee"   gear="1" ctrlrange="-20 20"/>
+    <motor name="act_bl_hip"    joint="bl_hip"    gear="1" ctrlrange="-28 28"/>
+    <motor name="act_bl_knee"   joint="bl_knee"   gear="1" ctrlrange="-24 24"/>
+    <motor name="act_br_hip"    joint="br_hip"    gear="1" ctrlrange="-28 28"/>
+    <motor name="act_br_knee"   joint="br_knee"   gear="1" ctrlrange="-24 24"/>
+    <motor name="act_tail_base" joint="tail_base" gear="1" ctrlrange="-9 9"/>
+    <motor name="act_neck"      joint="neck"      gear="1" ctrlrange="-8 8"/>
+  </actuator>
+
+  <sensor>
+    <touch name="touch_paw_fl" site="paw_fl_site"/>
+    <touch name="touch_paw_fr" site="paw_fr_site"/>
+    <touch name="touch_paw_bl" site="paw_bl_site"/>
+    <touch name="touch_paw_br" site="paw_br_site"/>
+    <touch name="touch_pelvis" site="pelvis_site"/>
+  </sensor>
+</mujoco>
