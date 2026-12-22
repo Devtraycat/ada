@@ -47,9 +47,29 @@ struct AdaDebugState: Decodable {
     let version: String?
 }
 
+struct AdaRig3D: Decodable {
+    let root: [Double]
+    let body_rot: [Double]
+    let spine: [[Double]]
+    let spine_rolls: [Double]
+    let neck: [[Double]]
+    let head_rot: [Double]
+    let eye_rot: [Double]
+    let ear_l: [Double]
+    let ear_r: [Double]
+    let jaw: Double
+    let tongue: Double
+    let legs: [String: [[Double]]]
+    let tail: [[Double]]
+    let blendshapes: [String: Double]
+    let loaf: Double
+    let posture_id: String
+}
+
 struct AdaPose: Decodable {
     let bodies: [String: [Double]]
     let sites: [String: [Double]]
+    let rig3d: AdaRig3D?
     let facing: Double
     let view_yaw: Double?
     let head_tilt: Double?

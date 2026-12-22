@@ -3,17 +3,19 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="$(cat "$ROOT_DIR/VERSION" 2>/dev/null || echo "dev")"
-ENGINE="procedural"
+ENGINE="catalog"
 CKPT="$ROOT_DIR/checkpoints/ada_v2_best.pt"
 OVERLAY_ARGS=()
 
 for arg in "$@"; do
-  if [[ "$arg" == "--debug" ]]; then
-    OVERLAY_ARGS+=("--debug")
+  if [[ "$arg" == "--debug" || "$arg" == "--2d" ]]; then
+    OVERLAY_ARGS+=("$arg")
   elif [[ "$arg" == "--rl" ]]; then
     ENGINE="rl"
   elif [[ "$arg" == "--procedural" ]]; then
     ENGINE="procedural"
+  elif [[ "$arg" == "--catalog" ]]; then
+    ENGINE="catalog"
   else
     CKPT="$arg"
   fi

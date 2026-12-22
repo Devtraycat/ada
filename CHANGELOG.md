@@ -1,5 +1,19 @@
 # Changelog — Ada
 
+## v0.6.0-3d-catalog-rig (2026-12-22) — Full Cat×Fox Catalog (D01–F17) + SceneKit 3D-to-2D Cel Renderer
+Major milestone on dedicated branch `v0.6.0-3d-catalog-rig` (leaving `v0.4.0-rl` and `v0.5.0-procedural-fox` cleanly archived).
+
+### What's New
+- **Complete Procedural Cat×Fox Catalog Engine (`src/ada/catalog/`):**
+  - Exact Section 0 **6-Layer Priority Stack** (`L1 Reflex > L2 Ragdoll/Hang > L3 Action > L4 Locomotion > L5 Posture > L6 Additive Micro-Life`) with full `BodyParams`.
+  - **All 28 Postures (`D01–D28`)**, **All 23 Micro-Movements (`M01–M23`)**, **All 16 Transitions (`G01–G16`)**, **All 9 Exact Phase/Duty Gaits (`Y01–Y09`)**, **All 29 Speed/Terrain Modifiers (`H01–H29`)**, **All 23 Jump/Parkour Phases (`S01–S23`, incl. `S13` wall-kick, `S14` vertical wall-run, `S11` fox snow-pounce, `S18/S19` short-jump scramble, `S23` dignity groom)**, **All 15 Climb/Hang/Narrow Behaviors (`T01–T15`)**, and **All 17 Balance/Fall Reflexes (`F01–F17`, incl. real 3-stage twisting cat righting `F06->F07->F08` & `F10` parachute)**.
+  - Full 3D anatomical rig: 6-joint soft spine with roll/torsion/arch/yaw, 2-bone neck, 4 digitigrade Z-legs with rising scapulae & retractable ice claws, 14-segment 3D Verlet plumed fox tail, and all **24 standard facial & soft-tissue blendshapes**.
+- **Native Transparent SceneKit 3D-Rendered-as-2D Cel Engine (`AdaScene3DView.swift`):**
+  - Orthographic 1:1 pixel-aligned transparent `SCNView` with custom Metal 2D cel/anime lighting + icy rim glow.
+  - Built-in sculpted 3D Spirit Fox-Kitten + automatic `assets/ada_fox_kitten.usdz` loader (auto-scale, foot grounding, fuzzy bone & 24-blendshape binding!).
+  - Live 1-click Menu Bar toggle between 3D Cel-Shaded and 2D Vector renderers (`⌘R`).
+- **Studio 3D Model Specification (`docs/ADA_3D_MODEL_SPEC.md` + artifact):** Complete anatomical, rig, blendshape, shader, and `.usdz` export blueprint.
+
 ## v0.5.0-procedural-fox (2026-12-22) — 60Hz Procedural IK + Organic Fox-Kitten Mind
 Major architectural evolution on dedicated branch `v0.5.0-procedural-fox` (leaving `v0.4.0-rl` intact).
 

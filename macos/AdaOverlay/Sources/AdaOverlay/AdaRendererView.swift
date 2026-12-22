@@ -25,6 +25,7 @@ final class AdaRendererView: NSView {
 
     var debugLedges: [DesktopLedgePayload] = []
     var debugWalls: [DesktopWallPayload] = []
+    var suppress2DCharacter: Bool = false
     var showDebugOverlay: Bool = false {
         didSet { needsDisplay = true }
     }
@@ -233,7 +234,13 @@ final class AdaRendererView: NSView {
         }
 
         guard let curr = currPose else { return }
-        drawCharacter(ctx: ctx, prev: prevPose ?? curr, curr: curr, alpha: min(1.0, max(0.0, (CACurrentMediaTime() - lastPacketTime) / (1.0 / 60.0))))
+        if !suppress2DCharacter {
+            drawCharacter(ctx: ctx, prev: prevPose ?? curr, curr: curr, alpha: min(1.0, max(0.0, (CACurrentMediaTime() - lastPacketTime) / (1.0 / 60.0))))
+        } else if let pel = curr.bodies["pelvis"], let head = curr.sites["head"] {
+            let ppm = curr.ppm
+            lastHitCenter = CGPoint(x: pel[0] * ppm, y: 0.5 * (pel[1] + head[1]) * ppm)
+            lastHitRadius = 0.26 * CGFloat(ppm)
+        }
         drawSparkles(ctx)
 
         if showDebugOverlay, let curr = currPose {

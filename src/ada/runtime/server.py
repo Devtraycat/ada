@@ -1,6 +1,9 @@
-"""Ada v0.5.0-procedural-fox Live Runtime Server (60 Hz Procedural Soft-Body IK + Organic FoxKittenMind).
+"""Ada v0.6.0-3d-catalog-rig Live Runtime Server (60 Hz Full-Catalog 3D Fox-Kitten Rig + Director).
 
-Also supports `--engine rl` to run the archived v0.4.0 MuJoCo + RL/AMP engine for side-by-side comparison.
+Supports:
+  --engine catalog     (default: full D01–F17 6-layer 3D skeleton + 24 blendshapes + SceneKit 3D cel)
+  --engine procedural  (v0.5.0 lightweight 2D procedural IK)
+  --engine rl          (v0.4.0 MuJoCo + PPO/AMP baseline)
 """
 
 from __future__ import annotations
@@ -13,8 +16,8 @@ import threading
 import time
 from typing import Any
 
-from ada.procedural.fox_mind import FoxKittenMind
-from ada.procedural.physics_fox import ProceduralFoxPhysics
+from ada.catalog.fox_cat_director import FoxCatDirector
+from ada.catalog.skeleton_3d import FoxKittenSkeleton3D
 from ada.sim.world import LedgeSurface, WallSurface
 
 PIXELS_PER_METER = 285.0
@@ -25,13 +28,13 @@ def read_version() -> str:
     vf = ROOT_DIR / "VERSION"
     if vf.exists():
         return vf.read_text(encoding="utf-8").strip()
-    return "v0.5.0-procedural-fox"
+    return "v0.6.0-3d-catalog-rig"
 
 
 class AdaRuntimeServer:
     def __init__(
         self,
-        engine: str = "procedural",
+        engine: str = "catalog",
         ckpt_path: str | Path | None = None,
         host: str = "127.0.0.1",
         port: int = 47291,
@@ -52,14 +55,20 @@ class AdaRuntimeServer:
         self._walls_m: list[WallSurface] = []
         self._clients: list[socket.socket] = []
         self._running = True
+        self._initial_dock_placed = False
 
-        if self.engine == "procedural":
-            self.fox = ProceduralFoxPhysics(start_x=2.6, start_z=0.55)
-            self.mind = FoxKittenMind()
-            self._initial_dock_placed = False
-            print(f"[Ada {self.version}] Procedural 60 Hz IK + Organic FoxKittenMind ready (<1ms/step).")
+        if self.engine == "catalog":
+            self.fox3d = FoxKittenSkeleton3D(start_x=2.6, start_z=0.55)
+            self.director = FoxCatDirector()
+            print(f"[Ada {self.version}] Full-Catalog 60 Hz 3D Fox-Kitten Rig (D01-F17 + 24 blendshapes) ready.")
+        elif self.engine == "procedural":
+            from ada.procedural.fox_mind import FoxKittenMind
+            from ada.procedural.physics_fox import ProceduralFoxPhysics
+
+            self.fox2d = ProceduralFoxPhysics(start_x=2.6, start_z=0.55)
+            self.mind2d = FoxKittenMind()
+            print(f"[Ada {self.version}] Procedural v0.5 engine ready.")
         else:
-            import numpy as np
             import torch
             from ada.brain.pet_brain import PetBrain
             from ada.rl.networks import ActorCritic
@@ -77,7 +86,6 @@ class AdaRuntimeServer:
                     self.ac = ActorCritic(ckpt["obs_dim"], ckpt["act_dim"])
                     self.ac.load_state_dict(ckpt["actor_critic"])
                     self.ac.eval()
-                    print(f"[Ada {self.version}] RL mode loaded {ckpt_path}")
 
     def _parse_client_input(self, msg: dict[str, Any]) -> None:
         ppm = self.ppm
@@ -96,15 +104,7 @@ class AdaRuntimeServer:
             vx = max(-2.5, min(2.5, float(l.get("vx", 0.0)) / ppm))
             vz = max(-2.5, min(2.5, float(l.get("vz", 0.0)) / ppm))
             ledges.append(
-                LedgeSurface(
-                    x_min=x,
-                    x_max=x + w,
-                    z_top=y,
-                    vx=vx,
-                    vz=vz,
-                    kind=str(l.get("kind", "win_top")),
-                    ledge_id=int(l.get("id", idx + 1)),
-                )
+                LedgeSurface(x_min=x, x_max=x + w, z_top=y, vx=vx, vz=vz, kind=str(l.get("kind", "win_top")), ledge_id=int(l.get("id", idx + 1)))
             )
 
         walls: list[WallSurface] = []
@@ -113,15 +113,7 @@ class AdaRuntimeServer:
             y1 = float(w["y1"]) / ppm
             y2 = float(w["y2"]) / ppm
             if y2 - y1 >= 0.22:
-                walls.append(
-                    WallSurface(
-                        x=wx,
-                        z_min=y1,
-                        z_max=y2,
-                        kind=str(w.get("kind", "ui_divider")),
-                        wall_id=int(w.get("id", -7000 - idx)),
-                    )
-                )
+                walls.append(WallSurface(x=wx, z_min=y1, z_max=y2, kind=str(w.get("kind", "ui_divider")), wall_id=int(w.get("id", -7000 - idx))))
 
         with self._lock:
             if screen and len(screen) == 2:
@@ -159,7 +151,6 @@ class AdaRuntimeServer:
                 conn.close()
             except OSError:
                 pass
-            print(f"[Ada {self.version}] Overlay client disconnected.")
 
     def _accept_loop(self, srv: socket.socket) -> None:
         while self._running:
@@ -168,7 +159,7 @@ class AdaRuntimeServer:
                 conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                 with self._lock:
                     self._clients.append(conn)
-                print(f"[Ada {self.version}] Overlay client connected from {addr}")
+                print(f"[Ada {self.version}] Overlay connected from {addr}")
                 threading.Thread(target=self._client_reader, args=(conn,), daemon=True).start()
             except OSError:
                 break
@@ -194,7 +185,7 @@ class AdaRuntimeServer:
         srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         srv.bind((self.host, self.port))
         srv.listen(4)
-        hz = 60.0 if self.engine == "procedural" else 30.0
+        hz = 60.0 if self.engine != "rl" else 30.0
         step_dt = 1.0 / hz
         print(f"[Ada {self.version}] Listening on tcp://{self.host}:{self.port} ({int(hz)} Hz {self.engine})")
         threading.Thread(target=self._accept_loop, args=(srv,), daemon=True).start()
@@ -210,59 +201,73 @@ class AdaRuntimeServer:
                     ledges = list(self._ledges_m)
                     walls = list(self._walls_m)
 
-                sw_m = sw_px / self.ppm
-                sh_m = sh_px / self.ppm
-                cx_m = cx_px / self.ppm
-                cz_m = cy_px / self.ppm
+                sw_m, sh_m = sw_px / self.ppm, sh_px / self.ppm
+                cx_m, cz_m = cx_px / self.ppm, cy_px / self.ppm
 
-                if self.engine == "procedural":
-                    self.fox.set_world(ledges, walls)
+                if self.engine == "catalog":
+                    self.fox3d.set_world(ledges, walls)
                     if not self._initial_dock_placed and ledges:
                         dock = next((l for l in ledges if l.kind == "dock"), ledges[0])
-                        self.fox.px = 0.5 * (dock.x_min + dock.x_max)
-                        self.fox.pz = dock.z_top + 0.142
-                        self.fox.surface_z = dock.z_top
-                        self.fox.standing_ledge = dock
-                        self.fox.grounded = True
-                        self.fox.vx = 0.0
-                        self.fox.vz = 0.0
-                        for k, p in self.fox._paws.items():
-                            p.x = self.fox.px + (0.05 if "f" in k else -0.05)
+                        self.fox3d.px = 0.5 * (dock.x_min + dock.x_max)
+                        self.fox3d.pz = dock.z_top + 0.142
+                        self.fox3d.surface_z = dock.z_top
+                        self.fox3d.standing_ledge = dock
+                        self.fox3d.grounded = True
+                        self.fox3d.vx = 0.0
+                        self.fox3d.vz = 0.0
+                        for k, p in self.fox3d._paws.items():
+                            p.x = self.fox3d.px + (0.05 if "f" in k else -0.05)
                             p.z = dock.z_top
                         self._initial_dock_placed = True
-                    self.fox.set_mouse_grab(grab, cx_m, cz_m)
-                    cmd, mood, poke = self.mind.update(
-                        dt=step_dt,
-                        ada_pos=(self.fox.px, self.fox.pz),
-                        ada_vel=(self.fox.vx, self.fox.vz),
-                        grounded=self.fox.grounded,
-                        ledges=self.fox.ledges,
-                        walls=self.fox.walls,
-                        standing_ledge=self.fox.standing_ledge,
-                        cursor_pos=(cx_m, cz_m),
-                        is_grabbed=grab,
-                        screen_w=sw_m,
-                        screen_h=sh_m,
-                    )
-                    if poke[0] != 0.0 or poke[1] != 0.0:
-                        self.fox.apply_poke_impulse(poke[0], poke[1])
-                    self.fox.step(step_dt, cmd, sw_m, sh_m)
 
-                    pose = self.fox.get_render_pose()
+                    self.fox3d.set_mouse_grab(grab, cx_m, cz_m)
+                    cmd, poke = self.director.update(step_dt, self.fox3d, (cx_m, cz_m), grab, sw_m, sh_m)
+                    if poke[0] != 0.0 or poke[1] != 0.0:
+                        self.fox3d.apply_poke_impulse(poke[0], poke[1], startle=poke[2])
+                    self.fox3d.step(step_dt, cmd, self.director.params, sw_m, sh_m)
+
+                    pose = self.fox3d.get_render_pose()
                     pose["ppm"] = self.ppm
-                    pose["expression"] = mood.expression
-                    pose["ear_mode"] = mood.ear_mode
-                    pose["micro_anim"] = mood.micro_anim
-                    pose["micro_phase"] = round(float(mood.micro_phase), 3)
-                    pose["blink"] = round(float(mood.blink), 3)
-                    pose["state"] = mood.state
-                    pose["affection"] = round(float(mood.affection), 3)
-                    pose["debug"] = self.fox.get_debug_state(
-                        final_target=(self.mind._final_x, self.mind._final_z),
-                        plan_pts=self.mind.get_debug_plan_points(),
-                        drives=mood.as_drives_dict(),
+                    pose["expression"] = cmd.expression
+                    pose["ear_mode"] = cmd.ear_mode
+                    pose["micro_anim"] = cmd.micro_anim
+                    pose["micro_phase"] = round(float(cmd.micro_phase), 3)
+                    pose["blink"] = round(float(self.fox3d._blendshapes.get("eye_blink_l", 0.0)), 3)
+                    pose["state"] = self.director.state
+                    pose["affection"] = round(float(self.director.params.affection), 3)
+                    pose["debug"] = self.fox3d.get_debug_state(
+                        final_target=(self.director._final_x, self.director._final_z),
+                        plan_pts=self.director.get_debug_plan_points(),
+                        params=self.director.params,
                         sck_active=sck_active,
                         version=self.version,
+                    )
+                elif self.engine == "procedural":
+                    self.fox2d.set_world(ledges, walls)
+                    self.fox2d.set_mouse_grab(grab, cx_m, cz_m)
+                    cmd2, mood2, poke2 = self.mind2d.update(
+                        step_dt, (self.fox2d.px, self.fox2d.pz), (self.fox2d.vx, self.fox2d.vz),
+                        self.fox2d.grounded, self.fox2d.ledges, self.fox2d.walls, self.fox2d.standing_ledge,
+                        (cx_m, cz_m), grab, sw_m, sh_m,
+                    )
+                    if poke2 != (0.0, 0.0):
+                        self.fox2d.apply_poke_impulse(*poke2)
+                    self.fox2d.step(step_dt, cmd2, sw_m, sh_m)
+                    pose = self.fox2d.get_render_pose()
+                    pose["ppm"] = self.ppm
+                    pose["expression"] = mood2.expression
+                    pose["ear_mode"] = mood2.ear_mode
+                    pose["micro_anim"] = mood2.micro_anim
+                    pose["micro_phase"] = round(float(mood2.micro_phase), 3)
+                    pose["blink"] = round(float(mood2.blink), 3)
+                    pose["state"] = mood2.state
+                    pose["affection"] = round(float(mood2.affection), 3)
+                    pose["debug"] = self.fox2d.get_debug_state(
+                        (self.mind2d._final_x, self.mind2d._final_z),
+                        self.mind2d.get_debug_plan_points(),
+                        mood2.as_drives_dict(),
+                        sck_active,
+                        f"{self.version} (v0.5)",
                     )
                 else:
                     import numpy as np
@@ -276,31 +281,17 @@ class AdaRuntimeServer:
                     vz = float(self.env.data.qvel[self.env.root_qvel_idx[1]])
                     self.env.set_mouse_grab(grab, cx_m, cz_m)
                     self.env.world.set_walls(walls)
-                    standing_ledge = self.env.world.surface_ledge_under(px, self.env._min_paw_z())
+                    standing = self.env.world.surface_ledge_under(px, self.env._min_paw_z())
                     cmd_rl, mood_rl, poke_rl = self.rl_brain.update(
-                        dt=step_dt,
-                        ada_pos=(px, pz),
-                        ada_vel=(vx, vz),
-                        ada_pitch=pitch,
-                        ledges=ledges,
-                        standing_ledge=standing_ledge,
-                        cursor_pos=(cx_m, cz_m),
-                        is_grabbed=grab,
-                        screen_w=sw_m,
-                        screen_h=sh_m,
-                        walls=walls,
+                        step_dt, (px, pz), (vx, vz), pitch, ledges, standing, (cx_m, cz_m), grab, sw_m, sh_m, walls
                     )
                     self.env.command = cmd_rl
-                    if poke_rl[0] != 0.0 or poke_rl[1] != 0.0:
-                        self.env.apply_poke_impulse(poke_rl[0], poke_rl[1])
+                    if poke_rl != (0.0, 0.0):
+                        self.env.apply_poke_impulse(*poke_rl)
                     self.env.world.set_ledges(
                         ledges, self.env.data, px, self.env._min_all_body_z(), self.env._min_paw_z(), vz, cmd_rl.drop_through, grab
                     )
-                    if self.ac is not None:
-                        with torch.no_grad():
-                            act = self.ac.act_deterministic(torch.from_numpy(self.obs).unsqueeze(0)).squeeze(0).numpy()
-                    else:
-                        act = np.zeros(ACTION_DIM, dtype=np.float32)
+                    act = self.ac.act_deterministic(torch.from_numpy(self.obs).unsqueeze(0)).squeeze(0).numpy() if self.ac else np.zeros(ACTION_DIM, dtype=np.float32)
                     self.obs, _, _, _, _ = self.env.step(act, live_mode=True)
                     pose = self.env.get_render_pose()
                     pose["ppm"] = self.ppm
@@ -311,20 +302,13 @@ class AdaRuntimeServer:
                     pose["blink"] = round(float(mood_rl.blink), 3)
                     pose["state"] = mood_rl.state
                     pose["affection"] = round(float(mood_rl.affection), 3)
-                    dbg = self.env.get_debug_state(
-                        obs=self.obs,
-                        action=act,
-                        final_target=(self.rl_brain._final_x, self.rl_brain._final_z),
-                        plan_pts=self.rl_brain.get_debug_plan_points(),
-                    )
+                    dbg = self.env.get_debug_state(self.obs, act, (self.rl_brain._final_x, self.rl_brain._final_z), self.rl_brain.get_debug_plan_points())
                     dbg["sck_active"] = sck_active
                     dbg["version"] = f"{self.version} (RL)"
                     pose["debug"] = dbg
 
                 self._broadcast_pose(pose)
-
-                elapsed = time.perf_counter() - t0
-                sleep_time = step_dt - elapsed
+                sleep_time = step_dt - (time.perf_counter() - t0)
                 if sleep_time > 0.0005:
                     time.sleep(sleep_time)
         except KeyboardInterrupt:
@@ -336,7 +320,7 @@ class AdaRuntimeServer:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Ada live desktop pet runtime server.")
-    parser.add_argument("--engine", choices=["procedural", "rl"], default="procedural")
+    parser.add_argument("--engine", choices=["catalog", "procedural", "rl"], default="catalog")
     parser.add_argument("--ckpt", type=str, default="checkpoints/ada_v2_best.pt")
     parser.add_argument("--host", type=str, default="127.0.0.1")
     parser.add_argument("--port", type=int, default=47291)

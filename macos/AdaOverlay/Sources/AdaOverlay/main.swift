@@ -5,22 +5,27 @@ import Foundation
 
 final class AdaAppDelegate: NSObject, NSApplicationDelegate {
     private var window: NSWindow!
+    private var scene3DView: AdaScene3DView!
     private var rendererView: AdaRendererView!
     private var statusItem: NSStatusItem!
     private var statusMenuItem: NSMenuItem!
     private var visualMenuItem: NSMenuItem!
     private var axMenuItem: NSMenuItem!
     private var pinSpacesMenuItem: NSMenuItem!
+    private var rendererMenuItem: NSMenuItem!
     private let tracker = WindowTracker()
     private let bridge = BridgeClient()
     private var telemetryTimer: Timer?
     private var isGrabbing = false
     private var isHiddenByUser = false
     private var pinToAllSpaces = false
+    private var use3DRenderer = true
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let screen = NSScreen.main else { return }
         let frame = screen.frame
+
+        use3DRenderer = !CommandLine.arguments.contains("--2d")
 
         window = NSWindow(
             contentRect: frame,
@@ -32,16 +37,33 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
         window.backgroundColor = .clear
         window.hasShadow = false
         window.level = .floating
-        // Stay naturally anchored to Ada's desktop Space (NO teleporting across Spaces when swiping!)
+        // Naturally anchored to Ada's macOS Space (NO cross-Space teleportation!)
         window.collectionBehavior = [.ignoresCycle]
         window.ignoresMouseEvents = true
 
-        rendererView = AdaRendererView(frame: CGRect(origin: .zero, size: frame.size))
+        // Container view hosting transparent 3D SceneKit view + crisp 2D Debug HUD / Sparkle / Hit overlay!
+        let container = NSView(frame: CGRect(origin: .zero, size: frame.size))
+        container.wantsLayer = true
+        container.layer?.backgroundColor = NSColor.clear.cgColor
+
+        // Resolve optional commissioned custom USDZ (`assets/ada_fox_kitten.usdz`)
+        let cwdURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let defaultModelURL = cwdURL.appendingPathComponent("assets/ada_fox_kitten.usdz")
+        scene3DView = AdaScene3DView(frame: container.bounds, modelURL: defaultModelURL)
+        scene3DView.autoresizingMask = [.width, .height]
+        scene3DView.isHidden = !use3DRenderer
+        container.addSubview(scene3DView)
+
+        rendererView = AdaRendererView(frame: container.bounds)
+        rendererView.autoresizingMask = [.width, .height]
         rendererView.showDebugOverlay = CommandLine.arguments.contains("--debug")
+        rendererView.suppress2DCharacter = use3DRenderer
         rendererView.onGrabChanged = { [weak self] grabbing in
             self?.isGrabbing = grabbing
         }
-        window.contentView = rendererView
+        container.addSubview(rendererView)
+
+        window.contentView = container
         window.orderFrontRegardless()
 
         setupMenuBar()
@@ -50,12 +72,17 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
         bridge.onPose = { [weak self] pose in
             guard let self else { return }
             self.rendererView.pushPose(pose)
+            if self.use3DRenderer {
+                self.scene3DView.applyPose(pose, viewSize: self.window.frame.size)
+            }
             self.updateClickThrough()
         }
         bridge.onConnectionState = { [weak self] connected in
-            self?.statusMenuItem.title = connected
-                ? "Ada v0.5.0-procedural-fox | Connected (60 Hz)"
-                : "Ada v0.5.0-procedural-fox | Waiting for server..."
+            guard let self else { return }
+            let mode = self.use3DRenderer ? (self.scene3DView.isUsingExternalUSDZ ? "3D USDZ" : "3D Cel") : "2D Vector"
+            self.statusMenuItem.title = connected
+                ? "Ada v0.6.0-3d-catalog-rig | \(mode) (60 Hz)"
+                : "Ada v0.6.0-3d-catalog-rig | Waiting for server..."
         }
         bridge.start()
 
@@ -69,13 +96,17 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.title = "Ada"
 
         let menu = NSMenu()
-        statusMenuItem = NSMenuItem(title: "Ada v0.5.0-procedural-fox | Connecting...", action: nil, keyEquivalent: "")
+        statusMenuItem = NSMenuItem(title: "Ada v0.6.0-3d-catalog-rig | Connecting...", action: nil, keyEquivalent: "")
         menu.addItem(statusMenuItem)
         menu.addItem(NSMenuItem.separator())
 
-        let toggleDebug = NSMenuItem(title: "Toggle Debug Mode (MuJoCo + Parkour HUD)", action: #selector(toggleDebugAction), keyEquivalent: "d")
+        let toggleDebug = NSMenuItem(title: "Toggle Debug Mode (Catalog + Parkour HUD)", action: #selector(toggleDebugAction), keyEquivalent: "d")
         toggleDebug.target = self
         menu.addItem(toggleDebug)
+
+        rendererMenuItem = NSMenuItem(title: rendererTitle(), action: #selector(toggleRendererAction), keyEquivalent: "r")
+        rendererMenuItem.target = self
+        menu.addItem(rendererMenuItem)
 
         let summonItem = NSMenuItem(title: "Bring Ada to This Space", action: #selector(summonToCurrentSpaceAction), keyEquivalent: "b")
         summonItem.target = self
@@ -108,6 +139,10 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu = menu
     }
 
+    private func rendererTitle() -> String {
+        use3DRenderer ? "Switch to 2D Vector Renderer" : "Switch to 3D Cel-Shaded Renderer"
+    }
+
     private func accessibilityTitle() -> String {
         AXIsProcessTrusted() ? "Accessibility Shelves: Active" : "Enable Accessibility Shelves..."
     }
@@ -118,15 +153,11 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupMouseMonitors() {
         NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
-            if event.type == .leftMouseUp {
-                self?.isGrabbing = false
-            }
+            if event.type == .leftMouseUp { self?.isGrabbing = false }
             self?.updateClickThrough()
         }
         NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
-            if event.type == .leftMouseUp {
-                self?.isGrabbing = false
-            }
+            if event.type == .leftMouseUp { self?.isGrabbing = false }
             self?.updateClickThrough()
             return event
         }
@@ -142,10 +173,7 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let mouseScreen = NSEvent.mouseLocation
-        let local = CGPoint(
-            x: mouseScreen.x - window.frame.origin.x,
-            y: mouseScreen.y - window.frame.origin.y
-        )
+        let local = CGPoint(x: mouseScreen.x - window.frame.origin.x, y: mouseScreen.y - window.frame.origin.y)
         window.ignoresMouseEvents = !rendererView.adaHitRect().contains(local)
     }
 
@@ -160,12 +188,9 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
         rendererView.debugWalls = snap.walls
 
         let mouse = NSEvent.mouseLocation
-        let cx = Double(mouse.x - frame.origin.x)
-        let cy = Double(mouse.y - frame.origin.y)
-
         let packet = TelemetryPacket(
             screen: [Double(frame.width), Double(frame.height)],
-            cursor: [cx, cy],
+            cursor: [Double(mouse.x - frame.origin.x), Double(mouse.y - frame.origin.y)],
             grab: isGrabbing,
             sck_active: snap.visualScannerActive,
             ledges: snap.ledges,
@@ -178,9 +203,16 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
         rendererView.showDebugOverlay.toggle()
     }
 
+    @objc private func toggleRendererAction() {
+        use3DRenderer.toggle()
+        scene3DView.isHidden = !use3DRenderer
+        rendererView.suppress2DCharacter = use3DRenderer
+        rendererMenuItem.title = rendererTitle()
+        rendererView.needsDisplay = true
+    }
+
     @objc private func summonToCurrentSpaceAction() {
         guard !pinToAllSpaces else { return }
-        // One-shot move to active Space, then immediately anchor to that Space again!
         window.collectionBehavior = [.moveToActiveSpace, .ignoresCycle]
         window.orderFrontRegardless()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
@@ -197,9 +229,7 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
             : [.ignoresCycle]
     }
 
-    @objc private func requestScreenRecordingAction() {
-        _ = CGRequestScreenCaptureAccess()
-    }
+    @objc private func requestScreenRecordingAction() { _ = CGRequestScreenCaptureAccess() }
 
     @objc private func requestAccessibilityAction() {
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
@@ -209,16 +239,10 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func toggleVisibilityAction() {
         isHiddenByUser.toggle()
-        if isHiddenByUser {
-            window.orderOut(nil)
-        } else {
-            window.orderFrontRegardless()
-        }
+        if isHiddenByUser { window.orderOut(nil) } else { window.orderFrontRegardless() }
     }
 
-    @objc private func quitAction() {
-        NSApp.terminate(nil)
-    }
+    @objc private func quitAction() { NSApp.terminate(nil) }
 }
 
 let app = NSApplication.shared
