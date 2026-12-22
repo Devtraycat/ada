@@ -233,7 +233,7 @@ final class AdaRendererView: NSView {
         }
 
         guard let curr = currPose else { return }
-        drawCharacter(ctx: ctx, prev: prevPose ?? curr, curr: curr, alpha: min(1.0, max(0.0, (CACurrentMediaTime() - lastPacketTime) / (1.0 / 30.0))))
+        drawCharacter(ctx: ctx, prev: prevPose ?? curr, curr: curr, alpha: min(1.0, max(0.0, (CACurrentMediaTime() - lastPacketTime) / (1.0 / 60.0))))
         drawSparkles(ctx)
 
         if showDebugOverlay, let curr = currPose {
@@ -356,13 +356,20 @@ final class AdaRendererView: NSView {
             let brKnee = proj(brKneeRaw, lateralShift: 0.058 * s, extraX: wiggleOffset * 0.6)
             let brPaw = proj(brPawRaw, lateralShift: 0.050 * s)
 
-            // Micro-animation paw overrides: GROOM_PAW (wash cheek!) & BAT_CURSOR (swat at cursor!)
+            // Micro-animation paw overrides: GROOM_PAW, GROOM_EAR (high circular sweep over cheek & ear!), BAT_CURSOR!
             var groomPawActive = false
             var batPawActive = false
             if micro == "groom" && !curr.grabbed {
                 groomPawActive = true
                 let washCycle = sin(microPhase * CGFloat.pi * 2.0)
-                flPaw = CGPoint(x: headCenter.x - 0.042 * s + washCycle * 0.012 * s, y: headCenter.y - 0.022 * s + abs(washCycle) * 0.018 * s)
+                flPaw = CGPoint(x: headCenter.x - 0.036 * s + washCycle * 0.014 * s, y: headCenter.y - 0.024 * s + abs(washCycle) * 0.018 * s)
+            } else if micro == "groom_ear" && !curr.grabbed {
+                groomPawActive = true
+                let ang = microPhase * CGFloat.pi * 2.0
+                flPaw = CGPoint(
+                    x: headCenter.x - 0.048 * s + cos(ang) * 0.018 * s,
+                    y: headCenter.y + 0.014 * s + sin(ang) * 0.022 * s
+                )
             } else if micro == "bat" && !curr.grabbed {
                 batPawActive = true
                 let swat = sin(microPhase * CGFloat.pi)
@@ -413,11 +420,14 @@ final class AdaRendererView: NSView {
             // Lush Fluffy Chest Ruff drawn OVER front shoulders (seamless organic transition!)
             drawChestRuff(ctx, chest: chest, headCenter: headCenter, absYaw: absYaw, sign: sign, scale: s)
 
-            // 4. Head (with shake-off, yawn, ear choreography, luminous eyes!)
+            // 4. Head (with shake-off, purr-bob, groom-chest bob, yawn, ear choreography, luminous eyes!)
             let shakeAngle: CGFloat = (micro == "shake") ? sin(microPhase * CGFloat.pi * 6.0) * 0.24 * (1.0 - microPhase) : 0.0
+            let purrBob: CGFloat = (micro == "purr") ? sin(microPhase * CGFloat.pi * 4.0) * 0.004 * s : 0.0
+            let chestGroomBob: CGFloat = (micro == "groom_chest") ? sin(microPhase * CGFloat.pi * 2.0) * 0.010 * s : 0.0
+            let headDrawCenter = CGPoint(x: headCenter.x, y: headCenter.y + purrBob - chestGroomBob)
             drawSpiritFoxHead(
                 ctx,
-                center: headCenter,
+                center: headDrawCenter,
                 scale: s,
                 headPitch: headPitch,
                 headTilt: visualHeadTilt + shakeAngle,
@@ -710,36 +720,47 @@ final class AdaRendererView: NSView {
         let pawStr = zip(["FL", "FR", "BL", "BR"], contacts).map { "\($0.0):\($0.1 ? "●" : "○")" }.joined(separator: " ")
 
         let wallCount = dbg.sim_walls?.count ?? 0
+        let verStr = dbg.version ?? "v0.5.0-procedural-fox"
+        let sckOk = dbg.sck_active ?? false
+        let sckStr = sckOk ? "ACTIVE (ScreenCaptureKit)" : "NO PERMISSION! (Settings -> Screen Recording)"
         let lines = [
-            "ADA DEBUG HUD (MuJoCo + Parkour Ground Truth)",
-            "State: \(pose.state) | Skill: \(dbg.skill_name) | Micro: \(pose.micro_anim ?? "none")",
-            "Pounce: \(pose.pounce_stage ?? 0) | Clamber: \(pose.clamber ?? false ? "YES" : "no") | WallKick: \(pose.wall_kick ?? false ? "YES" : "no") | Drop: \(dbg.drop_through ? "YES" : "no")",
+            "ADA \(verStr) | PROCEDURAL IK + PARKOUR",
+            "Visual Levelizer: \(sckStr)",
+            "State: \(pose.state) | Pose: \(dbg.skill_name) | Micro: \(pose.micro_anim ?? "none")",
+            "Pounce: \(pose.pounce_stage ?? 0) | Vault: \(pose.clamber ?? false ? "YES" : "no") | WallKick: \(pose.wall_kick ?? false ? "YES" : "no") | Drop: \(dbg.drop_through ? "YES" : "no")",
             String(format: "Pos: (%.2f, %.2f)m | h_above: %.2fm | Pitch: %+.2frad", dbg.px, dbg.pz, pose.h_above ?? 0.0, dbg.pitch),
-            String(format: "Vel: vx=%+.2f (cmd %+.2f) | vz=%+.2f m/s", dbg.vx, dbg.cmd_vx, dbg.vz),
-            "Paws: \(pawStr)",
+            String(format: "Vel: vx=%+.2f | vz=%+.2f m/s | Paws: %@", dbg.vx, dbg.vz, pawStr),
             "Level -> Ledges: \(dbg.sim_ledges.count) (\(solidCount) SOLID / \(passCount) PASS) | Walls: \(wallCount)",
-            String(format: "RL Model -> obs:[%.2f..%.2f] | act norm:%.2f max:%.2f", dbg.obs_min, dbg.obs_max, dbg.act_norm, dbg.act_max),
+            String(format: "Drives -> Groom:%.2f Sleep:%.2f Play:%.2f Affection:%.2f", dbg.obs_min, dbg.obs_max, dbg.act_norm, dbg.act_max),
         ]
 
         let font = NSFont.monospacedSystemFont(ofSize: 11, weight: .medium)
         let titleFont = NSFont.monospacedSystemFont(ofSize: 11.5, weight: .bold)
-        let cardW: CGFloat = 450
+        let cardW: CGFloat = 478
         let lineH: CGFloat = 16
         let cardH: CGFloat = CGFloat(lines.count) * lineH + 18
         let cardRect = CGRect(x: bounds.width - cardW - 18, y: bounds.height - cardH - 48, width: cardW, height: cardH)
 
         let bgPath = NSBezierPath(roundedRect: cardRect, xRadius: 10, yRadius: 10)
-        NSColor(calibratedRed: 0.07, green: 0.09, blue: 0.13, alpha: 0.86).setFill()
+        NSColor(calibratedRed: 0.07, green: 0.09, blue: 0.13, alpha: 0.88).setFill()
         bgPath.fill()
-        NSColor.systemCyan.withAlphaComponent(0.55).setStroke()
-        bgPath.lineWidth = 1.2
+        (sckOk ? NSColor.systemCyan : NSColor.systemOrange).withAlphaComponent(0.65).setStroke()
+        bgPath.lineWidth = 1.3
         bgPath.stroke()
 
         for (i, line) in lines.enumerated() {
             let y = cardRect.maxY - 22 - CGFloat(i) * lineH
+            let fg: NSColor
+            if i == 0 {
+                fg = .systemCyan
+            } else if i == 1 {
+                fg = sckOk ? .systemGreen : .systemOrange
+            } else {
+                fg = NSColor.white.withAlphaComponent(0.94)
+            }
             let attrs: [NSAttributedString.Key: Any] = [
-                .font: i == 0 ? titleFont : font,
-                .foregroundColor: i == 0 ? NSColor.systemCyan : NSColor.white.withAlphaComponent(0.94),
+                .font: (i == 0 || (i == 1 && !sckOk)) ? titleFont : font,
+                .foregroundColor: fg,
             ]
             NSString(string: line).draw(at: CGPoint(x: cardRect.minX + 12, y: y), withAttributes: attrs)
         }

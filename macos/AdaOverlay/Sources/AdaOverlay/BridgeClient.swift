@@ -43,6 +43,8 @@ struct AdaDebugState: Decodable {
     let obs_max: Double
     let act_norm: Double
     let act_max: Double
+    let sck_active: Bool?
+    let version: String?
 }
 
 struct AdaPose: Decodable {
@@ -79,6 +81,7 @@ struct TelemetryPacket: Encodable {
     let screen: [Double]
     let cursor: [Double]
     let grab: Bool
+    let sck_active: Bool
     let ledges: [DesktopLedgePayload]
     let walls: [DesktopWallPayload]
 }

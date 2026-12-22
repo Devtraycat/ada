@@ -53,7 +53,9 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
             self.updateClickThrough()
         }
         bridge.onConnectionState = { [weak self] connected in
-            self?.statusMenuItem.title = connected ? "Status: Connected (Live)" : "Status: Waiting for Ada server..."
+            self?.statusMenuItem.title = connected
+                ? "Ada v0.5.0-procedural-fox | Connected (60 Hz)"
+                : "Ada v0.5.0-procedural-fox | Waiting for server..."
         }
         bridge.start()
 
@@ -67,7 +69,7 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.title = "Ada"
 
         let menu = NSMenu()
-        statusMenuItem = NSMenuItem(title: "Status: Connecting...", action: nil, keyEquivalent: "")
+        statusMenuItem = NSMenuItem(title: "Ada v0.5.0-procedural-fox | Connecting...", action: nil, keyEquivalent: "")
         menu.addItem(statusMenuItem)
         menu.addItem(NSMenuItem.separator())
 
@@ -165,6 +167,7 @@ final class AdaAppDelegate: NSObject, NSApplicationDelegate {
             screen: [Double(frame.width), Double(frame.height)],
             cursor: [cx, cy],
             grab: isGrabbing,
+            sck_active: snap.visualScannerActive,
             ledges: snap.ledges,
             walls: snap.walls
         )
